@@ -83,6 +83,11 @@ function SystemWindows() {
     return () => clearTimeout(t);
   }, [key, held, wait]);
 
+  // The store can clear the window (project switch) while it is hovered: no mouseleave fires, so reset here.
+  useEffect(() => {
+    if (!current) (setLeaving(false), setHeld(false));
+  }, [current]);
+
   useEffect(() => {
     if (!leaving) return;
     const t = setTimeout(() => {
