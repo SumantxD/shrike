@@ -2,6 +2,7 @@ import { create } from "zustand";
 import type { AppSide, FileNode, ProcessSpec, ProjectInfo } from "@shrike/schema";
 import { call } from "../lib/api.ts";
 import { useUi } from "./ui.ts";
+import { useSystem } from "../system/store.ts";
 
 interface Recent {
   root: string;
@@ -51,6 +52,8 @@ export const useProject = create<ProjectState>((set, get) => ({
   opening: false,
   recent: loadRecent(),
   setProject(p) {
+    // #18: System windows belong to the project that earned them; the log keeps every event
+    if (get().project?.root !== p?.root) useSystem.setState({ current: null, queue: [] });
     set({ project: p, ...(p ? { recent: remember(p) } : {}) });
     if (p) void get().refreshFiles();
   },

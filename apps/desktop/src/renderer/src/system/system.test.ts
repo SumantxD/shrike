@@ -1,10 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { SkillEvent } from "@shrike/schema";
+import type { ProjectInfo, SkillEvent } from "@shrike/schema";
 import { enqueue, MAX_QUEUE, mergeLog } from "./queue.ts";
 import { LEVEL_XP, rankOf } from "./ranks.ts";
 import { useSystem } from "./store.ts";
 import { useProgress } from "../progress/store.ts";
+import { useProject } from "../stores/project.ts";
 
 const ev = (kind: SkillEvent["kind"], skillId: string, at: number): SkillEvent => ({ kind, skillId, name: skillId, level: 1, rank: "E", proficiency: 0, at });
 
@@ -67,4 +68,21 @@ test("one focal point: a [PROMOTED] notice waits for [Quest Complete], and the n
   useProgress.setState({ notice: null });
   s.next();
   assert.equal(useSystem.getState().current?.kind, "acquired");
+});
+
+test("#18 switching projects drops the previous project's windows but keeps the log", () => {
+  const info = (root: string) => ({ root, name: root, processes: [], devCommand: "" }) as unknown as ProjectInfo;
+  useProject.setState({ project: info("/a"), files: [], recent: [] });
+  useSystem.setState({ current: null, queue: [], log: [] });
+  const s = useSystem.getState();
+  s.push(ev("acquired", "run", 1));
+  s.push(ev("quest_complete", "run", 9000));
+  useProject.getState().setProject(info("/a"));
+  assert.equal(useSystem.getState().current?.kind, "acquired", "reopening the same project keeps its windows");
+  useProject.getState().setProject(info("/b"));
+  assert.equal(useSystem.getState().current, null);
+  assert.deepEqual(useSystem.getState().queue, []);
+  assert.equal(useSystem.getState().log.length, 2);
+  s.push(ev("acquired", "seed", 20000));
+  assert.equal(useSystem.getState().current?.skillId, "seed", "the new project's own windows still show");
 });
