@@ -62,6 +62,12 @@ export function AppDock() {
     if (status.state !== "running") setNavUrl(null);
   }, [status.state]);
 
+  // #16: a new workspace gets a fresh webview (new partition); forget the old page so the
+  // light canvas waits for this webview's first real navigation instead of flashing white.
+  useEffect(() => {
+    setNavUrl(null);
+  }, [partition, detached]);
+
   const running = status.state === "running";
   const noPage = !!project && !project.appUrl && !status.url; // a URL Claude proved with app_ready counts
   const url = (navUrl ?? status.url ?? project?.appUrl ?? "").replace(/^https?:\/\//, "");
@@ -112,7 +118,7 @@ export function AppDock() {
             )}
           </div>
           <div className="relative min-h-0 overflow-hidden bg-void">
-            {!detached && <webview key={partition} ref={ref} partition={partition} allowpopups={"true" as unknown as boolean /* React drops a boolean on an unknown attribute */} src="about:blank" className="absolute inset-0 h-full w-full" style={running && !noPage ? PAGE_CANVAS : undefined} />}
+            {!detached && <webview key={partition} ref={ref} partition={partition} allowpopups={"true" as unknown as boolean /* React drops a boolean on an unknown attribute */} src="about:blank" className="absolute inset-0 h-full w-full" style={running && !noPage && navUrl ? PAGE_CANVAS : undefined} />}
             {window.__shrikeMock && running && !noPage && <MockApp />}
             {running && !noPage && <PointLayer />}
             {running && noPage && <NoPage />}
